@@ -1,0 +1,38 @@
+workflows:
+  lume-ios-altstore:
+    name: Lume iOS pour AltStore
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      vars:
+        LUME_SUPABASE_URL: "https://fukqoclbishuojwqcygf.supabase.co"
+        LUME_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_UshzC2nJ4dBz_QfD4QVZEg_0QvEcICa"
+
+    scripts:
+      - name: Installer les dependances Flutter
+        script: flutter pub get
+
+      - name: Compiler Lume pour iPhone sans signature
+        script: |
+          flutter build ios --release --no-codesign \
+            --dart-define=LUME_SUPABASE_URL="$LUME_SUPABASE_URL" \
+            --dart-define=LUME_SUPABASE_PUBLISHABLE_KEY="$LUME_SUPABASE_PUBLISHABLE_KEY"
+
+      - name: Creer le fichier IPA pour AltStore
+        script: |
+          set -e
+          IPA_DIR="$CM_BUILD_DIR/build/ios/ipa"
+          rm -rf "$IPA_DIR"
+          mkdir -p "$IPA_DIR/Payload"
+          cp -R "$CM_BUILD_DIR/build/ios/iphoneos/Runner.app" "$IPA_DIR/Payload/"
+          cd "$IPA_DIR"
+          /usr/bin/zip -qry "Lume-2.3.0-unsigned.ipa" Payload
+
+    artifacts:
+      - build/ios/ipa/Lume-2.3.0-unsigned.ipa
+      - build/ios/iphoneos/Runner.app
+      - /tmp/xcodebuild_logs/*.log
